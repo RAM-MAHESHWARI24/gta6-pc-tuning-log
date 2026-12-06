@@ -106,3 +106,19 @@ INFO larp_gpu::host: 23.2 fps, 43.2 ms/frame (8.1 ms preparing: copies 0.0 ms 0.
 INFO larp_gpu::host: 22.8 fps, 43.9 ms/frame (8.5 ms preparing: copies 0.0 ms 0.2 MB; 0.0 ms on the GPU; 0.1 ms copying back 0.0 MB), 7426 draws/frame; dropped per frame: 0 without a host pipeline (0 being made), 0 indirect executions
 INFO larp_gpu::host: 3.9 fps, 259.7 ms/frame (10.1 ms preparing: copies 0.0 ms 0.3 MB; 0.0 ms on the GPU; 0.1 ms copying back 0.0 MB), 7397 draws/frame; dropped per frame: 0 without a host pipeline (0 being made), 0 indirect executions
 ```
+
+### LARP Run 2 (`stream_budget=2200`, `345 s`) & Run 3 (`--card-budget 6144` + `texture_detail=1 level down` + `MVFG 2x` + `LARP_MOUSE_CAMERA=direct`, `80 s`)
+
+| Run | Settings | Native FPS (Median / Avg / Max) | CPU Preparing | VRAM Used (of 8 GB) | Worst Hitch / Frame-to-Frame Jitter |
+|---|---|---|---|---|---|
+| **Run 1** (`295 s`) | `stream_budget=2800`, FSR 3 `2x` | `22.0 / 19.7 / 27.4` | `9.2 ms` | `7,550 MiB` (`469 MiB` free) | `1,768 ms` hitch; `2.7–5.4 ms` median jitter |
+| **Run 2** (`345 s`) | `stream_budget=2200`, FSR 3 `2x`, borderless | `20.6 / 21.9 / 32.1` | `8.6 ms` | `7,523 MiB` (`496 MiB` free) | `538 ms` hitch; `7.0–7.9 ms` median / `30–45 ms` 95th% jitter |
+| **Run 3** (`80 s`) | `--card-budget 6144`, `stream_budget=2200`, `texture_detail=1 level down`, MVFG `2x`, Reflex `on`, `direct` mouse | `17.0 / 14.4 / 23.5` (`1.4` min) | `9.4 ms` | Still VRAM-throttled (`7,606 MiB` prior) | **`2,265–3,287 ms` freezes**; `7–18 ms` median / `45–94 ms` 95th% jitter |
+
+```text
+INFO larp_gpu::cardmem: card memory: budget 6144 MB (--card-budget); the lower of it and the system's holds
+INFO larp_hle::mousehook: mouse camera: direct 1:1 camera hook installed (LARP_MOUSE_CAMERA=direct)
+INFO larp_gpu::host: times between presents over 46 frames: shortest 39.2 ms, median 65.5, 95th percentile 182.9, 99th 3287.4, longest 3287.4; change from one to the next: median 11.9 ms, 95th percentile 94.1, largest 3231.1
+```
+
+- **Conclusion:** `LARP_MOUSE_CAMERA=direct` fixed the mouse feel and LARP's lighting looks great, **but on an 8 GB VRAM laptop GPU, Darner `v2026.12.04.01` (`5.67–6.33 GB` VRAM, `1.7–2.35 GB` free, smooth 2× DLSS FG) is clearly the smoother daily driver** until LARP's 8 GB VRAM management improves or Darner merges LARP's shaders (`issue #693`).

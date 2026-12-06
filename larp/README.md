@@ -31,9 +31,12 @@ Upstream repository: `https://github.com/gamingwithhomie/larp` (Codeberg mirror:
 4. **Driving (`X`/`Z`) & Menu Tabs (`Tab`/`Q`) Felt Different From Darner:**
    - **Fix:** Added `$env:LARP_KEYBOARD_DRIVING = '1'` + `keyboard_driving = 1` so **`W` = Gas, `S` = Brake**, and mapped **`LB = Q` / `RB = E`** (`weapon_wheel = Q`, `cover = E`, `interact = G`) across both Darner and LARP so menus switch tabs with **`Q` (left) / `E` (right)**.
 
-## Observed Benchmark (5-Minute Run)
+## Observed Benchmarks & 8 GB VRAM Verdict
 - **Initial pipeline build:** `5.6–6.25 GB` RAM, `3.07 GB` VRAM (`4.95 GB` free), `52.7 °C`; cache is `~3.64 GB` (`92,034` files inside `<LARP_DIR>\cache`).
-- **5-minute live gameplay (`stream_budget = 2800`, DLSS Perf `544p → 1080p` Preset M + FSR 3.1.6 `2x` FG):** **`22.0 fps` median native** (`~44 fps` FG, up to `27.4` native), **`9.2 ms` CPU preparing / `0.1 ms` copy-back** (at `7,432` draws/frame, `0` dropped draws), **`9.64 GB` RAM**.
+- **Run 1 (`295 s`, `stream_budget = 2800`, FSR 3 `2x`):** `22.0` median native (`~44` FG), `9.2 ms` CPU preparing, `9.64 GB` RAM, **`7.55 / 8.0 GB` VRAM**, `0.5–1.7 s` hitches.
+- **Run 2 (`345 s`, `stream_budget = 2200`, FSR 3 `2x`):** `20.6` median / `21.9` avg native (up to `32.1`), `8.6 ms` CPU preparing, **`7.52 / 8.0 GB` VRAM**, `30–45 ms` frame-to-frame jitter.
+- **Run 3 (`80 s`, `--card-budget 6144` + `stream_budget = 2200` + `texture_detail = 1 level down` + `MVFG 2x` + `LARP_MOUSE_CAMERA=direct`):** Mouse feels great and lighting is noticeably good, **but native FPS fell to `17.0` median (`14.4` avg) with `2.3–3.3 s` streaming freezes**.
+- **Verdict for 8 GB VRAM GPUs:** LARP `v1.1.6` is awesome on **12 GB+ VRAM** cards (great lighting, `~10 GB` RAM, `~9 ms` CPU), **but on an 8 GB RTX 3070 Laptop, Darner (`5.67–6.33 GB` VRAM, smooth 2× DLSS FG) is much smoother overall.**
 - In-game hotkeys: **`F9`** (performance/VRAM panel), **`F10`** (live settings: DLSS, Frame Generator, Texture Detail, Controls), **`F7`** (first-person), **`Alt + Enter`** (borderless fullscreen).
 
 ## Files in This Folder

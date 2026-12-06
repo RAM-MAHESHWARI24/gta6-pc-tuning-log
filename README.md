@@ -55,7 +55,11 @@
 | **Darner `v2026.12.04.01`** *(Run 2 — 15.4 min)* | Series S, DLSS Balanced (`626p`), DLSS FG `2x` + Reflex `on` | **`17.7 fps` median** (`14.0` 5% low) | **`~35.4 fps` median** | CPU-bound translation | ~`5.7 GB` | `20.5 GB` peak, `19.2 GB` min commit free | `5 s` stalls in `923 s`, `0` OOMs |
 | **Darner `v2026.12.04.01`** *(Run 3 — 34.6 min)* | Series S, DLSS Performance (`540p`), DLSS FG `2x` + Reflex `on` | **`16.4 fps` median** (`14.0` 5% low) | **`~32.8 fps` median** | CPU-bound (lower res didn't raise FPS) | ~`5.7 GB` | `24.7 GB` peak, `19.8 GB` min commit free | `5 s` stalls in `2,079 s`, `0` OOMs |
 | **KLBF** | Series S, 1080p DLSS + FSR 3.1 `2x` (`VICTORY_EVICT_MB=6144`) | *Not live-benchmarked* | *Not live-benchmarked* | — | — | — | Configured & dry-run verified (`-PrintSettings`); moved straight to Darner |
-| **LARP `v1.1.6`** *(Run 1 — ~5 min, `stream_budget=2800`)* | Series S, DLSS Perf (`544p → 1080p`, Preset M), FSR 3.1.6 `2x` FG | **`22.0 fps` median** (`19.7` avg, up to **`27.4`**) | **`~44 fps` median** (up to `54.8 fps`) | **`9.2 ms`** / **`0.1 ms`** *(at `7,432` draws/frame)* | **`7.55 GB`** *(tight: `469 MiB` free, `95%` GPU)* | **`9.64 GB` working set** (`17.47 GB` private) | **`0` dropped draws**, ~2× faster CPU & ~2× less RAM than Darner; occasional `0.5–1.7 s` VRAM-spill hitches → tuned `stream_budget` to `2200` |
+| **LARP `v1.1.6`** *(Run 1 — ~5 min, `stream_budget=2800`)* | Series S, DLSS Perf (`544p → 1080p`, Preset M), FSR 3.1.6 `2x` FG | `22.0 fps` median (`19.7` avg, up to `27.4`) | `~44 fps` median | **`9.2 ms`** / **`0.1 ms`** | **`7.55 GB`** (`469 MiB` free) | **`9.64 GB`** working set | ~2× faster CPU & ~2× less RAM than Darner, but `0.5–1.7 s` VRAM-spill hitches |
+| **LARP `v1.1.6`** *(Run 2 — ~5.7 min, `stream_budget=2200`)* | Series S, DLSS Perf (`544p`), FSR 3.1.6 `2x` FG, borderless | `20.6 fps` median (`21.9` avg, up to `32.1`) | `~41–44 fps` | **`8.6 ms`** / **`0.1 ms`** | **`7.52 GB`** (`496 MiB` free) | `10.87 GB` working set | Still pegged at 94% VRAM; `30–45 ms` frame-to-frame jitter, `538 ms` spikes |
+| **LARP `v1.1.6`** *(Run 3 — `--card-budget 6144` + `texture_detail=1 level down` + `MVFG 2x` + `direct` mouse)* | Series S, DLSS Perf (`544p`), MVFG `2x`, Reflex `on` | `17.0 fps` median (`14.4` avg, `1.4` min) | `~34 fps` | `9.4 ms` / `0.1 ms` | Still VRAM-throttled | ~`10.9 GB` | Direct mouse feels great, lighting is better, **but still hits `2.3–3.3 s` stalls** (`45–94 ms` 95th% jitter) |
+
+> **Final 8 GB Laptop Verdict:** **Darner `v2026.12.04.01` is the clear daily-driver winner on an 8 GB VRAM + 32 GB RAM laptop.** It holds `5.67–6.33 GB` VRAM (`1.7–2.35 GB` free) with smooth frame pacing and zero multi-second freezes. **LARP `v1.1.6`** has better lighting, ~2× faster CPU translation (`8.6–9.4 ms`), and ~2× lower RAM (`~10 GB`), but is built for **12 GB+ VRAM** GPUs (PortWatch avg `11.3 GB` VRAM)—even with `--card-budget 6144`, `stream_budget = 2200`, and `texture_detail = 1 level down`, it still suffers `2.3–3.3 s` streaming freezes on an 8 GB card.
 
 See [logs/benchmarks-and-excerpts.md](logs/benchmarks-and-excerpts.md) for sanitized excerpts from every milestone.
 
@@ -134,7 +138,6 @@ See [docs/shader-and-cache-guide.md](docs/shader-and-cache-guide.md) for the ful
 
 ## What We're Planning Next
 
-- [x] Finish **LARP `v1.1.6`** initial pipeline compilation and record a 5-minute gameplay benchmark (`22.0` native / `~44` FG median, `9.2 ms` CPU preparing, `9.64 GB` RAM).
-- [ ] Re-test **LARP `v1.1.6`** with **`stream_budget = 2200`** (down from `2800`) to free up VRAM headroom below `7.0 GB` and eliminate the `0.5–1.7 s` VRAM-spill hitches.
-- [ ] Track **Darner's `issue #693` Roadmap** (porting LARP's `<12 GB` memory model + `rebar` + 85 hand-written replacement shaders) using [darner/Update-Darner.bat](darner/Update-Darner.bat) and benchmark each release with `play-rig.ps1 -Compare`.
-- [ ] Clean up unused launcher caches once a single daily driver wins.
+- [x] Finish **LARP `v1.1.6`** initial pipeline compilation and run 3 tuning passes (`stream_budget=2800`, `2200`, and `--card-budget 6144` + `texture_detail=1 level down`) → confirmed **Darner** is smoother on 8 GB VRAM.
+- [ ] Track **Darner's `issue #693` Roadmap** (porting LARP's `<12 GB` memory model + `rebar` + 85 hand-written replacement shaders into Darner's 8 GB-friendly VRAM manager) using [darner/Update-Darner.bat](darner/Update-Darner.bat).
+- [ ] Clean up `<LARP_DIR>\cache` (`~3.64 GB`) if sticking with Darner as the sole daily driver.
