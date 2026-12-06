@@ -1,0 +1,27 @@
+# Game files, binaries, and copyrighted assets (NEVER commit these)
+*.exe
+*.dll
+*.rpf
+*.xvd
+*.bin
+*.pri
+*.ico
+*.lnk
+*.zip
+*.7z
+
+# Local caches, saves, and raw logs
+cache/
+data/
+logs/*.log
+logs/*.err
+*.bak
+
+# Local machine paths
+game-dir.txt
+game_dir.txt
+game-path.txt
+darner.toml
+prepared*.txt
+darner.version.txt
+larp.version.txt

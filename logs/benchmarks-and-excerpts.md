@@ -1,0 +1,108 @@
+# Sanitized Benchmark & Diagnostic Log Excerpts
+
+*(Usernames, hostnames, and local drive paths have been generalized to `<USER>` and `<GAME_DIR>`.)*
+
+---
+
+## 1. Portheon — Before Pagefile Fix (`0.1–0.2 fps`, `0x8007000E` OOM)
+
+Windows Commit Limit was `39.26 GB` (`31.19 GB` RAM + ~`8 GB` pagefile) while `Committed Bytes` hit `38.11 GB`. D3D12 failed 97 pipelines and every frame stalled for 10 seconds waiting on a failed screen pass:
+
+```text
+WARN victory_gpu::memguard: memory guard: a compile is put off ... free_physical_mb=9017 free_commit_mb=2014 reason="the commit left would fall under its floor"
+WARN victory_gpu::pipeline::refused: pipeline failures: 97 host pipelines failed (7 compute 0x8007000e; 14 graphics 0x8007000e; 76 mesh 0x8007000e)
+INFO victory_gpu::pipeline::make: a pass over the screen was waited for ... ms=10000 made=false frame=1030
+INFO victory_gpu::host: 0.2 fps, 5044.4 ms/frame (8.8 preparing ... 0.0 on the GPU)
+```
+
+---
+
+## 2. Portheon — After Pagefile (`57.2 GB` Commit) + Full Preload (`93,553` Pipelines) + FSR 3 `2x`
+
+Settings: Series S, 1080p, `Quality: 0`, `DLSS Ultra Performance` (`640x360` internal), AMD FSR 3 `2x` Frame Generation, `60 fps` cap:
+
+```text
+INFO victory_gpu::streamline::fsr: FSR 3 frame generation: our swap chain is FidelityFX's frame interpolation swap chain width=1920 height=1080
+INFO victory_gpu::host: 21.4 fps, 46.8 ms/frame (35.9 preparing: copies 16.4 ms 38.1 MB, textures 3.7 ms 33.5 MB; 2.9 on the GPU; 10.9 copying back 1.3 MB), 2881 draws/frame, dropped 123 draws
+INFO victory_gpu::host: 22.0 fps, 45.5 ms/frame (36.5 preparing: copies 16.3 ms 40.9 MB, textures 2.7 ms 33.9 MB; 1.5 on the GPU; 10.8 copying back 1.3 MB), 3942 draws/frame, dropped 104 draws
+INFO victory_gpu::host: memory now: committed 21473 MB, the card's own 6244 MB in use of a budget of 7136 MB, the PC's shared with the card 6847 MB in use
+```
+
+- **Observation:** Even at `360p` internal (`DLSS Ultra Performance`), CPU translation (`preparing` + `copying back` ≈ `47–55 ms`) capped native FPS at `15–22 fps` (`~30–44 fps` with FSR 3 `2x`), while VRAM sat near `7.0–7.7 GB / 8 GB`.
+
+---
+
+## 3. Darner `v2026.12.04.01` — All 3 Logged Runs (`rig-runs.csv`)
+
+Settings: Series S, `1440` target, `DLSS Frame Generation 2x` (via `MFGUnlocker`) + `NVIDIA Reflex (on)`, `DARNER_TEXTURE_ROOM_PERCENT=70`, `78,694` pipelines preloaded.
+
+### Full `rig-runs.csv` Summary Table
+
+| Run | Length (In-Game) | DLSS Mode | Native Median FPS | 5% Low FPS | Shown FPS (`2x` FG) | Stalls (<10 fps) | Peak Game RAM | Lowest Commit Free | OOMs |
+|---|---|---|---|---|---|---|---|---|---|
+| **Run 1** (`191948`) | `261 s` (4.4 min) | `Balanced` (`626p`) | **`22.3 fps`** | `16.2 fps` | **`~44.6 fps`** (up to `56`) | `2 s` | `21.3 GB` | `21.6 GB` (of `57.2 GB`) | `0` |
+| **Run 2** (`200432`) | `923 s` (15.4 min) | `Balanced` (`626p`) | **`17.7 fps`** | `14.0 fps` | **`~35.4 fps`** | `5 s` | `20.5 GB` | `19.2 GB` (of `57.2 GB`) | `0` |
+| **Run 3** (`204049`) | **`2,079 s` (34.6 min)** | `Performance` (`540p`) | **`16.4 fps`** | `14.0 fps` | **`~32.8 fps`** | `5 s` | `24.7 GB` | `19.8 GB` (of `57.2 GB`) | `0` |
+
+> **Key Takeaway (Run 2 vs. Run 3):** Dropping DLSS from `Balanced` (`626p`) to `Performance` (`540p`) did **not** increase native FPS (`17.7` → `16.4` median over a 35-minute open-world session). That confirms the bottleneck on an 8C/16T laptop CPU is **CPU D3D12 command/resource translation**, not GPU pixel shading—so `DLSS Balanced` gives noticeably sharper visuals for free.
+
+### Run 1 Log Excerpt & `play-rig.ps1 -Summary`
+
+```text
+INFO darner_gpu::streamline: NVIDIA Reflex (on): 0 sleeps (0.00 ms/sleep), sim-to-GPU 73.64 ms (GPU active 28.00 ms)
+INFO darner_gpu::streamline: DLSS Frame Generation: 28 presents with it on, 0 off, 56 frames shown by it (status 0x0)
+INFO darner_gpu::host: 27.2 fps, 36.7 ms/frame (15.7 preparing: copies 6.0 ms 14.9 MB, textures 0.0 ms 1.2 MB; 0.0 on the GPU; 3.8 copying back 0.3 MB), 1415 draws/frame, dropped 0 draws
+```
+
+```text
+Run: darner-play-20261205-191948.log
+  settings  series-s 1440, DLSS balanced, frame generation 2x, pipeline workers layer's, texture room 70 %
+  length    5:52, of it 261 s in the game (not menus or loading screens)
+  rendered  median 22.3 fps, slowest 5 % 16.2 fps, 2 s under 10 fps (pipelines being made or streaming)
+  memory    1 memory-pressure warnings, 0 out-of-memory errors, lowest commit free 52.5 GB
+  [OK  ] it was closed
+```
+
+- **GPU / VRAM during run:** `5,669 MiB / 8,192 MiB` VRAM used (**`2,350 MiB` free**), `78%` GPU load, `120.75 W`, `74.2 °C`.
+
+---
+
+## 4. Darner — The `DARNER_REFLEX=boost` Deadlock (Reverted)
+
+Enabling `DARNER_REFLEX=boost` alongside `MFGUnlocker` caused `43.9 ms` Reflex sleeps and a Streamline `waitCPUFence` 500 ms timeout deadlock:
+
+```text
+INFO darner_gpu::streamline: NVIDIA Reflex (boost): 21 sleeps (43.90 ms/sleep), sim-to-GPU 59.15 ms (GPU active 44.94 ms)
+WARN streamline: d3d12.cpp:1427[waitCPUFence] Wait on gpu fence timed out after 500ms value 36763
+WARN streamline: dlfg.cpp:437[operator ()] CPU pacer is skipping the frame (6127, 0) because of timeout.
+WARN darner_gpu::stall: no frame shown for 19.0 s ... (one thread near 3000 ms spins; none busy: every thread waits)
+```
+
+Removing `DARNER_REFLEX=boost` returned Reflex to its stable default `on` (`0 sleeps`).
+
+---
+
+## 5. LARP `v1.1.6` — Pipeline Build & 5-Minute Gameplay Run (`22.0` Native / `~44` FG Median)
+
+Settings: Series S, `frame_rate = 60`, `stream_budget = 2800`, Raw Input M&K (`controls.ini`), `DLSS Performance` (`960×544 → 1920×1080`, Preset M), **AMD FSR 3.1.6 `2x` Frame Generation**:
+
+```text
+console        Xbox Series S
+prompts        Keyboard key caps: hook placed
+dlss           DLSS: feature made render=960x544 output=1920x1080 perf_quality=0 preset="M" flags=0x4b
+dlss           FSR frame generation: on, 1 generated to each frame of the title (2x) generated_each=1
+dlss           FSR frame generation: context made picture=1920x1080 format 28 render=960x544 flags=0x8 version=3.1.6 card_memory_mb=89
+```
+
+- **Initial pipeline build (`~20,400` → `0` remaining):** `5.64–6.25 GB` RAM, `3.07 GB` VRAM, `52.7 °C`, cache grew to `~3.64 GB` (`92,034` files inside `<LARP_DIR>\cache`).
+- **5-Minute Live Gameplay (`59` five-second intervals ≈ `295 s`):**
+  - **Native FPS:** **`22.0 fps` median** (`19.7` avg, max **`27.4 fps`**) → **`~44 fps` median** (`~54.8` peak) with FSR 3.1.6 `2x` FG.
+  - **CPU Translation Overhead:** **`9.2 ms` median preparing** (`6.5–18.6 ms`), **`0.1 ms` copy-back**, pushing **`7,432` draws/frame** with **`0` dropped draws**.
+  - **Memory:** **`9.64 GB` working set** (`17.47 GB` private) — less than half of Darner's RAM footprint!
+  - **VRAM Bottleneck Identified:** **`7,550 MiB / 8,192 MiB`** VRAM (`469 MiB` free, `95%` GPU load, `78 °C`, `117.4 W`), causing occasional `500–1,768 ms` VRAM-spill hitches (`3.9–11.6 fps` dips). Lowered `stream_budget` to **`2200`** in `options.ini` for the next run.
+
+```text
+INFO larp_gpu::host: 23.2 fps, 43.2 ms/frame (8.1 ms preparing: copies 0.0 ms 0.3 MB; 0.0 ms on the GPU; 0.2 ms copying back 0.0 MB), 7603 draws/frame; dropped per frame: 0 without a host pipeline (0 being made), 0 indirect executions
+INFO larp_gpu::host: 22.8 fps, 43.9 ms/frame (8.5 ms preparing: copies 0.0 ms 0.2 MB; 0.0 ms on the GPU; 0.1 ms copying back 0.0 MB), 7426 draws/frame; dropped per frame: 0 without a host pipeline (0 being made), 0 indirect executions
+INFO larp_gpu::host: 3.9 fps, 259.7 ms/frame (10.1 ms preparing: copies 0.0 ms 0.3 MB; 0.0 ms on the GPU; 0.1 ms copying back 0.0 MB), 7397 draws/frame; dropped per frame: 0 without a host pipeline (0 being made), 0 indirect executions
+```

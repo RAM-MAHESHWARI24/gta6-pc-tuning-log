@@ -1,0 +1,17 @@
+{
+  "GameDir": "<GAME_DIR>",
+  "Console": 0,
+  "Quality": 0,
+  "Dlss": 2,
+  "FpsCap": 60,
+  "Fullscreen": true,
+  "FrameGen": 2,
+  "FsrFetched": true,
+  "Resolution": 1080,
+  "AutoBackup": true,
+  "AutoWarm": false,
+  "MemoryScale": 0.7725,
+  "KeyboardMouse": true,
+  "WaterFix": false,
+  "WaterLight": true
+}
