@@ -114,11 +114,14 @@ INFO larp_gpu::host: 3.9 fps, 259.7 ms/frame (10.1 ms preparing: copies 0.0 ms 0
 | **Run 1** (`295 s`) | `stream_budget=2800`, FSR 3 `2x` | `22.0 / 19.7 / 27.4` | `9.2 ms` | `7,550 MiB` (`469 MiB` free) | `1,768 ms` hitch; `2.7–5.4 ms` median jitter |
 | **Run 2** (`345 s`) | `stream_budget=2200`, FSR 3 `2x`, borderless | `20.6 / 21.9 / 32.1` | `8.6 ms` | `7,523 MiB` (`496 MiB` free) | `538 ms` hitch; `7.0–7.9 ms` median / `30–45 ms` 95th% jitter |
 | **Run 3** (`80 s`) | `--card-budget 6144`, `stream_budget=2200`, `texture_detail=1 level down`, MVFG `2x`, Reflex `on`, `direct` mouse | `17.0 / 14.4 / 23.5` (`1.4` min) | `9.4 ms` | Still VRAM-throttled (`7,606 MiB` prior) | **`2,265–3,287 ms` freezes**; `7–18 ms` median / `45–94 ms` 95th% jitter |
+| **Run 4** (`325 s`) | `stream_budget=2500`, `MFGUnlocker` (`winmm.dll`) → FSR 3.1.6 `2x`, Reflex `on`, `direct` mouse | `19.9 / 19.3 / 26.6` (`1.1` min, `8,227` draws) | `10.7 ms` | 8 GB ceiling (`GPU_UPLOAD` / `BAR1 8192 MiB` active) | Direct NGX DLSS-G failed (`0xbad00001`); FSR 3 + Reflex cut normal jitter to `1.3–1.6 ms`, but **`2,924–3,705 ms` freezes** persisted |
 
 ```text
-INFO larp_gpu::cardmem: card memory: budget 6144 MB (--card-budget); the lower of it and the system's holds
-INFO larp_hle::mousehook: mouse camera: direct 1:1 camera hook installed (LARP_MOUSE_CAMERA=direct)
-INFO larp_gpu::host: times between presents over 46 frames: shortest 39.2 ms, median 65.5, 95th percentile 182.9, 99th 3287.4, longest 3287.4; change from one to the next: median 11.9 ms, 95th percentile 94.1, largest 3231.1
+INFO  larp_gpu::host: card memory the CPU maps supported=true way="GPU_UPLOAD"
+INFO  larp::mods: MFG Unlocker loaded path=<LARP_DIR>\mfg\winmm.dll
+ERROR larp_gpu::dlssfg: DLSS frame generation: the feature could not be made; the title's frames are presented as they are result=0xbad00001
+INFO  larp_gpu::dlssfg: FSR frame generation: on, 1 generated to each frame of the title (2x)
+INFO  larp_gpu::host: times between presents over 73 frames: shortest 43.4 ms, median 48.1, 95th percentile 55.8, 99th 64.4, longest 3705.0; change from one to the next: median 1.5 ms, 95th percentile 9.5, largest 3645.3
 ```
 
 - **Conclusion:** `LARP_MOUSE_CAMERA=direct` fixed the mouse feel and LARP's lighting looks great, **but on an 8 GB VRAM laptop GPU, Darner `v2026.12.04.01` (`5.67–6.33 GB` VRAM, `1.7–2.35 GB` free, smooth 2× DLSS FG) is clearly the smoother daily driver** until LARP's 8 GB VRAM management improves or Darner merges LARP's shaders (`issue #693`).
