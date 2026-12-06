@@ -21,8 +21,8 @@ Config file location: `%LOCALAPPDATA%\darner\bindings.ini` (also customizable in
 | **`R`** or **`Backspace`** | **`B`** | Reload / Melee / Back / Cancel |
 | **`Space`** | **`X`** | Jump / Climb / Handbrake |
 | **`F`** | **`Y`** | Enter / Exit Vehicle |
-| **`Tab`** | **`LB`** | Weapon Wheel / Radio Wheel |
-| **`Q`** | **`RB`** | Take Cover / Secondary Action |
+| **`Q`** *(or `Tab`)* | **`LB`** | Menu Left Tab / Weapon Wheel / Radio Wheel |
+| **`E`** | **`RB`** | Menu Right Tab / Take Cover / Secondary Action |
 | **`Esc`** | **`Menu`** | Pause Menu / Map |
 | **`V`** | **`View`** | Camera View / Interaction Menu |
 | **`Arrow Keys`** | **D-Pad** | Phone (`Up Arrow`) / Character Switch / HUD |
@@ -51,9 +51,9 @@ Config file location: `<LARP_DIR>\controls.ini` (also customizable live in-game 
 | **`Space`** | Jump / Handbrake |
 | **`R` / `Backspace`** | Reload / Cancel |
 | **`F`** | Enter / Exit Vehicle |
-| **`E`** | Interact |
-| **`Tab`** | Weapon Wheel |
-| **`Q`** | Cover |
+| **`G`** | Interact |
+| **`Q`** | Menu Left Tab / Weapon Wheel (`LB`) |
+| **`E`** | Menu Right Tab / Cover (`RB`) |
 | **`Ctrl`** | Crouch |
 | **`C`** | Look Behind |
 | **`V`** | Camera View |

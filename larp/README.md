@@ -9,9 +9,11 @@ Upstream repository: `https://github.com/gamingwithhomie/larp` (Codeberg mirror:
 4. In `bin\launch.ps1`, enabled:
    ```powershell
    $env:LARP_DISPLAY_MODE = 'borderless'   # Start in borderless fullscreen (Alt+Enter also toggles live)
+   $env:LARP_MOUSE_CAMERA = 'direct'       # True 1:1 PC mouse camera (removes analog-stick feel)
    $env:LARP_KEYBOARD_DRIVING = '1'        # PC-style W = Gas, S = Brake while driving (matches Darner)
    $env:LARP_MFG_UNLOCKER = '1'            # Enables DLSS FG on RTX 30-series
    ```
+   And passed **`--card-budget 6144`** alongside `--console series-s` so LARP's allocator stays inside 6 GB VRAM on an 8 GB card.
 5. **Required one-time crash fix (run in Administrator PowerShell):**
    ```powershell
    & "<LARP_DIR>\bin\larp.exe" nv-profile --mb 1024
@@ -20,12 +22,14 @@ Upstream repository: `https://github.com/gamingwithhomie/larp` (Codeberg mirror:
 6. Launched via `series-s.cmd`.
 
 ## Problems Encountered & Fixes Applied
-1. **VRAM-Spill Hitches at `stream_budget = 2800`:** On an 8 GB RTX 3070, `2800 MB` still left VRAM sitting at **`7,550 / 8,192 MiB`** (`469 MiB` free), triggering `0.5–1.7 s` frame-time spikes when streaming new areas.
-   - **Fix:** Lowered `stream_budget = 2200` in `options.ini`. If `F9` still shows VRAM near `7.5 GB`, set **`F10 → Texture detail = 1 level down`** (takes effect live without restarting and cuts ~75% off nearest-texture VRAM).
-2. **Windowed Mode Instead of Fullscreen:** `series-s.cmd` starts in a window by default.
+1. **VRAM-Spill Hitches at `stream_budget = 2800` & `2200`:** On an 8 GB RTX 3070, even `stream_budget = 2200` + `Texture detail = 1 level down` still left VRAM pegged at **`7,523–7,606 / 8,192 MiB`** (`413–496 MiB` free), causing `30–69 ms` frame-to-frame jitter and `0.5–13.9 s` VRAM-spill stalls.
+   - **Fix:** Added **`--card-budget 6144`** to `larp.exe run` in `bin\launch.ps1` (alongside `stream_budget = 2200` in `options.ini`) so LARP's GPU memory allocator budgets for 6 GB VRAM instead of filling all 8 GB.
+2. **Floaty Mouse Camera:** Default LARP mouse input emulates an analog thumbstick.
+   - **Fix:** Added `$env:LARP_MOUSE_CAMERA = 'direct'` in `bin\launch.ps1` for true 1:1 PC mouse look.
+3. **Windowed Mode Instead of Fullscreen:** `series-s.cmd` starts in a window by default.
    - **Fix:** Added `$env:LARP_DISPLAY_MODE = 'borderless'` to `bin\launch.ps1` (you can also press **`Alt + Enter`** live in-game).
-3. **Driving Used `X`/`Z` Instead of `W`/`S`:** By default, LARP keeps console trigger driving (`X` = RT/Gas, `Z` = LT/Brake), which felt different from Darner's automatic `W`/`S` driving.
-   - **Fix:** Added `$env:LARP_KEYBOARD_DRIVING = '1'` in `bin\launch.ps1` and `keyboard_driving = 1` in `controls.ini` so **`W` = Gas, `S` = Brake/Reverse**, matching Darner across all launchers.
+4. **Driving (`X`/`Z`) & Menu Tabs (`Tab`/`Q`) Felt Different From Darner:**
+   - **Fix:** Added `$env:LARP_KEYBOARD_DRIVING = '1'` + `keyboard_driving = 1` so **`W` = Gas, `S` = Brake**, and mapped **`LB = Q` / `RB = E`** (`weapon_wheel = Q`, `cover = E`, `interact = G`) across both Darner and LARP so menus switch tabs with **`Q` (left) / `E` (right)**.
 
 ## Observed Benchmark (5-Minute Run)
 - **Initial pipeline build:** `5.6–6.25 GB` RAM, `3.07 GB` VRAM (`4.95 GB` free), `52.7 °C`; cache is `~3.64 GB` (`92,034` files inside `<LARP_DIR>\cache`).
