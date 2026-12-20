@@ -25,3 +25,9 @@ darner.toml
 prepared*.txt
 darner.version.txt
 larp.version.txt
+vodka.version.txt
+vodka-portable.txt
+.vodka-install.lock
+launcher-config.json
+launcher-window.json
+RTX*

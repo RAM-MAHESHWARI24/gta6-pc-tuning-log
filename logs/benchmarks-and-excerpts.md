@@ -125,3 +125,43 @@ INFO  larp_gpu::host: times between presents over 73 frames: shortest 43.4 ms, m
 ```
 
 - **Conclusion:** `LARP_MOUSE_CAMERA=direct` fixed the mouse feel and LARP's lighting looks great, **but on an 8 GB VRAM laptop GPU, Darner `v2026.12.04.01` (`5.67–6.33 GB` VRAM, `1.7–2.35 GB` free, smooth 2× DLSS FG) is clearly the smoother daily driver** until LARP's 8 GB VRAM management improves or Darner merges LARP's shaders (`issue #693`).
+
+---
+
+## 6. VODKA `v0.8.1` (`VODKA-BUILD-ID:da4549a76632-20261219050901`) — ~50-Min Session (`28.7` Native / `~57.4` FG, RT ON)
+
+Settings: Series S, `1920×1200` (built-in `VI-Ultrawide`), **DLSS Quality** (`1280×800 → 1920×1200`, Preset K), **Hardware Ray Tracing ON** (DXR Tier 1.2), **DLSS Frame Generation `2×`** (Streamline `v2.14.16` + `MFGUnlocker v1.7.3`) + **NVIDIA Reflex (`auto`)**.
+
+- **Offline Shader Prep (`Full`, 12 workers):** `25,758 / 25,985` shaders prepared (`25,752` newly translated, `227` skipped) in `1,191,158 ms` (~`19.9 min`).
+- **First-Launch Pipeline Build:** `83,489` pipelines made (`82,086` queued, `4,203` skipped with blob) in `1,317,134 ms` (~`22.0 min`).
+
+### Segmented World Gameplay Summary (`598` Five-Second Samples ≥ 500 Draws ≈ `49.8 min`)
+
+| Segment | `frame_rate` / FG | Duration | Native FPS (Min / 5% Low / Median / Avg / Max) | Shown FPS (`2×` FG) | CPU Prep Median | Median / Max Draws | Dropped Draws |
+|---|---|---|---|---|---|---|---|
+| **Seg 1** | `30` (default), `off` | `~37.5 min` (`450` samples) | `3.0` / `26.4` / `30.0` / `29.38` / `30.2` | `30.0` | `2.5 ms` | `4,810` / `11,004` | Startup only (`17/598` overall) |
+| **Seg 2** | `30`, `2×` DLSS FG | `~9.2 min` (`110` samples) | `22.3` / `25.2` / `28.9` / `28.55` / `30.5` | `~57.8` | `4.6 ms` | `6,121` / `9,693` | `0` |
+| **Seg 3** | `60`, `2×` DLSS FG | `~2.8 min` (`33` samples) | `25.3` / `26.6` / **`28.7`** / **`28.80`** / **`35.9`** | **`~57.4`** (up to `~71.8`) | **`5.1 ms`** (`0.1 ms` copy-back) | `7,325` / `10,345` | **`0`** |
+
+- **VRAM & System Memory (`vram-observed.json` across `21,600` samples + `cardmem`):**
+  - **VRAM:** **`6,325 MiB` median**, **`6,532 MiB` peak** (`6,543 MiB` peak in `cardmem`) out of `7,099–7,250 MiB` DXGI budget (**`592 MiB` min headroom**, **`overTargetSamples = 0`**, **`maxPressureLevel = 0`**).
+  - **RAM / Commit:** **`12,572 MiB` (`12.28 GiB`)** peak working set, **`21,181 MiB` (`20.68 GiB`)** peak commit (`31,657 MiB` free commit).
+- **Hitches & Frame Pacing:** `0` hitches ≥ 1,000 ms across the whole run (single worst was `942.2 ms` on initial world entry while `125` pipelines compiled). After enabling `2×` DLSS FG (`145` present blocks), worst hitch was **`89.2 ms`**, median frame-to-frame delta was **`0.2 ms`**, `0` OOMs, and `crashes.log` stayed empty.
+
+### Sanitized `launcher.log` & `RTXMFG` Excerpts (`v0.8.1`)
+
+```text
+INFO vodka: vodka build version="0.8.1" build="VODKA-BUILD-ID:da4549a76632-20261219050901;"
+INFO vodka::mods: ultrawide on res=1920x1200 patching=true toggled=false hosted=true
+timing       wall_ms=1191158 scan_ms=24632 dedup_ms=109 enqueue_ms=42 shader_worker_ms=2061433 pipeline_worker_ms=11899114 workers=12 mode=Full history_ms=0
+prepared     25758/25985 shaders (0 cached, 25752 newly translated, 25758 pipelines, 227 skipped)
+INFO larp_gpu::pipeline::make: pipelines: startup queue drained, switching to steady workers made=83489 skipped_with_blob=4203 manifest_skipped=0 kept_compute=2682 kept_preloaded=7748
+INFO larp_gpu::streamline: MFG Unlocker: DLL loaded path=<VODKA_DIR>\mfg\MFGUnlocker.dll
+INFO larp_gpu::streamline: Streamline: on; DLSS frame generation and Reflex go through it, the swap chain is its proxy
+INFO larp_gpu::dlssfg: DLSS frame generation: running status=0x0 presented_each=2 most_generated=5 hudless=true
+INFO larp_gpu::host: 28.7 fps, 34.8 ms/frame (4.8 ms preparing: copies 0.5 ms 1.1 MB; 0.0 ms on the GPU; 0.1 ms copying back 0.0 MB), 7325 draws/frame; dropped per frame: 0 without a host pipeline (0 being made), 0 indirect executions
+INFO larp_gpu::host: 35.9 fps, 27.9 ms/frame (4.9 ms preparing: copies 0.2 ms 0.5 MB; 0.0 ms on the GPU; 0.1 ms copying back 0.0 MB), 3304 draws/frame; dropped per frame: 0 without a host pipeline (0 being made), 0 indirect executions
+INFO larp_gpu::cardmem: ... ram_mb=8102 committed_mb=20659 pc_ram_free_mb=10947 pc_commit_free_mb=32145 ... card_mb=6523 budget_mb=7164 target_mb=6940 ... over_target_samples=0 at_budget_samples=0 min_headroom_mb=603 ... refused=0
+```
+
+- **Conclusion:** **VODKA `v0.8.1`** runs **Hardware Ray Tracing ON** + **`1920×1200` DLSS Quality** + working **Streamline `2×` DLSS FG (`MFGUnlocker v1.7.3`)** inside 8 GB VRAM with **`0` pressure events**, **`0` multi-second hitches**, and **`5.1 ms` CPU prep**—making it the strongest daily driver on this 8 GB RTX 3070 laptop.

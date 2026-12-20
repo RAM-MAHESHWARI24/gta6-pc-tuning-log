@@ -1,6 +1,6 @@
 # GTA VI Xbox Series Compatibility Layer — 8 GB Laptop Tuning Log & Scripts
 
-> **Disclaimer:** This repository contains **no game files, executables, DLLs, keys, or links to copyrighted material**. It is strictly a personal engineering log, benchmark record, and collection of open-source PowerShell/Batch helper scripts documenting how we tuned community Xbox Series-to-Windows compatibility layers (**Portheon**, **Darner**, **KLBF**, and **LARP**) on an **8 GB VRAM gaming laptop**.
+> **Disclaimer:** This repository contains **no game files, executables, DLLs, keys, or links to copyrighted material**. It is strictly a personal engineering log, benchmark record, and collection of open-source PowerShell/Batch helper scripts documenting how we tuned community Xbox Series-to-Windows compatibility layers (**Portheon**, **Darner**, **KLBF**, **LARP**, and **VODKA**) on an **8 GB VRAM gaming laptop**.
 
 ---
 
@@ -23,8 +23,9 @@
 - **Root (General Windows Tuning & Utilities):**
   - [Pagefile-And-Windows-Tuning.md](Pagefile-And-Windows-Tuning.md) — Virtual memory pagefile fix, HAGS, thermal mode, and general prep
   - [Setup-Power-And-GPU.ps1](Setup-Power-And-GPU.ps1) — Enables High Performance power plan & locks executables to dedicated GPU
-  - [Create-Desktop-Shortcut.ps1](Create-Desktop-Shortcut.ps1) — Converts `xbs_logo_480.png` to multi-size `gta6.ico` + Desktop shortcut
+  - [Create-Desktop-Shortcut.ps1](Create-Desktop-Shortcut.ps1) — Converts `xbs_logo_480.png` to multi-size `gta6.ico` + Desktop shortcut (with optional `-Arguments`)
 - **Per-Launcher Folders:**
+  - [vodka/](vodka/) — **VODKA `v0.8.1`** (`skuza-oss/vodka`) 8 GB benchmarks, sanitized config/settings examples, & auto-updater
   - [darner/](darner/) — Darner `v2026.12.04.01` 8 GB launcher, auto-updater, settings, & notes
   - [larp/](larp/) — LARP `v1.1.6` 8 GB `options.ini`, `controls.ini`, `nv-profile` fix, & auto-updater
   - [portheon/](portheon/) — Portheon Leonida Edition notes & sanitized 8 GB `settings.example.json`
@@ -60,8 +61,9 @@
 | **LARP `v1.1.6`** *(Run 3 — `--card-budget 6144` + `texture_detail=1 level down` + `MVFG 2x` + `direct` mouse)* | Series S, DLSS Perf (`544p`), MVFG `2x`, Reflex `on` | `17.0 fps` median (`14.4` avg, `1.4` min) | `~34 fps` | `9.4 ms` / `0.1 ms` | Still VRAM-throttled | ~`10.9 GB` | Direct mouse feels great, lighting is better, **but still hits `2.3–3.3 s` stalls** (`45–94 ms` 95th% jitter) |
 
 | **LARP `v1.1.6`** *(Run 4 — ~5.4 min, `stream_budget=2500`, `MFGUnlocker` + FSR 3 `2x` + Reflex `on`)* | Series S, DLSS Perf (`544p`), FSR 3.1.6 `2x`, Reflex `on`, `direct` mouse | `19.9 fps` median (`19.3` avg, up to `26.6`) | `~40 fps` | `10.7 ms` / `0.1 ms` *(at `8,227` draws/frame)* | 8 GB VRAM ceiling | ~`10.9 GB` | `MFGUnlocker` loaded but direct NGX DLSS-G fails (`0xbad00001`) on RTX 30-series; FSR 3 + Reflex cut normal jitter to `1.3–1.6 ms`, but `2.9–3.7 s` VRAM-spill freezes remain |
+| **VODKA `v0.8.1`** *(~37.5 min default `30 fps` cap → ~9.2 min `2x` FG → ~2.8 min `60 fps` cap + `2x` FG)* | Series S, `1920×1200` (`VI-Ultrawide`), DLSS Quality (`800p`), **Hardware RT ON**, DLSS FG `2x` (`MFGUnlocker v1.7.3`) + Reflex `auto` | **`28.7 fps` median** (`28.8` avg, `26.6` 5% low, up to `35.9`) | **`~57.4 fps` median** (up to `~71.8`) | **`5.1 ms`** / **`0.1 ms`** *(at `7,325` median / `10,345` max draws)* | **`6.18 GiB` median** / **`6.39 GiB` peak** (`592 MiB` min free, **`0` pressure**) | **`12.28 GiB` peak** (`20.68 GiB` commit) | **`0` dropped draws**, `0` OOMs, `0` crashes, `0` freezes ≥ 1s (`89.2 ms` worst hitch after FG on; `0.2 ms` median frame delta) |
 
-> **Final 8 GB Laptop Verdict:** **Darner `v2026.12.04.01` is the clear daily-driver winner on an 8 GB VRAM + 32 GB RAM RTX 30-series laptop.** Darner intentionally skips ~708 ray-tracing passes per frame (`ray-tracing passes without the structure builder`), which saves ~1.5–2 GB of VRAM (`5.67–6.33 GB` used, `1.7–2.35 GB` free), runs real **DLSS 2× FG** via Streamline + `MFGUnlocker`, and avoids multi-second freezes. **LARP `v1.1.6`** runs **Ray Tracing ON** by default (noticeably better lighting), has ~2× faster CPU translation (`8.6–10.7 ms`), and ~2× lower RAM (`~10 GB`), with Resizable BAR (`GPU_UPLOAD`, `BAR1 8192 MiB`) confirmed active—but it is built for **12 GB+ VRAM** GPUs (or RTX 40/50-series with native hardware DLSS-G). Even across 4 tuning passes on 8 GB VRAM, `2.3–3.7 s` streaming freezes persisted.
+> **Final 8 GB Laptop Verdict:** **VODKA `v0.8.1` (`skuza-oss/vodka`, build `da4549a76632`) is now the clear #1 daily-driver on an 8 GB VRAM + 32 GB RAM RTX 30-series laptop.** It delivers **`28.7 fps` native median (`~57.4 fps` shown with working `2×` DLSS FG via Streamline + `MFGUnlocker v1.7.3`)** at **`1920×1200` DLSS Quality (`800p`)** *with Hardware Ray Tracing ON*—beating **Darner `v2026.12.04.01`** (`22.3` native median with RT OFF at `626p`) by **`+29%` native FPS** while cutting CPU prep to **`5.1 ms`** (vs. `15.7–24.8 ms` in Darner and `8.6–10.7 ms` in LARP `v1.1.6`) and keeping RAM at **`12.28 GiB`** (`0` VRAM pressure events across `21,600` samples, vs. `2.3–3.7 s` VRAM-spill freezes in LARP `v1.1.6`). **Darner `v2026.12.04.01`** remains a lightweight backup (`5.67 GB` VRAM, `2.79 GB` cache) if you ever want max VRAM headroom with RT disabled.
 
 See [logs/benchmarks-and-excerpts.md](logs/benchmarks-and-excerpts.md) for sanitized excerpts from every milestone.
 
@@ -109,6 +111,13 @@ See [logs/benchmarks-and-excerpts.md](logs/benchmarks-and-excerpts.md) for sanit
    - Applied the required 8 GB NVIDIA heap crash fix via Administrator PowerShell: `bin\larp.exe nv-profile --mb 1024`.
    - Built [larp/Update-Larp.ps1](larp/Update-Larp.ps1) + `Update-Larp.bat` to auto-update via GitHub `-UPDATE.zip` while preserving `options.ini`, `controls.ini`, `data\`, and `cache\`.
 
+### Phase 6 — Switching to VODKA (`v0.8.1`)
+1. Installed **`vodka-win64.zip` (`v0.8.1`, `VODKA-BUILD-ID:da4549a76632-20261219050901`)** into its own portable `_ All Launchers\Vodka\` folder (`vodka-portable.txt`), with automatic runtime downloads (`D3D12 1.620.2`, `DLSS 310.9.16`, `Streamline v2.14.16`, `MFGUnlocker v1.7.3.5`, `SDL3`).
+2. Ran offline **Prepare Shaders (`Full` mode)**: `25,758 / 25,985` shaders in `~19.9 min`, followed by first-launch pipeline compilation (`83,489` pipelines in `~22.0 min`).
+3. Played ~50 minutes across initial default (`30 fps`, FG off), `2×` DLSS FG at `30 fps` cap, and **`60 fps` cap + `2×` DLSS FG** at `1920×1200` DLSS Quality (`800p`) with **Hardware Ray Tracing ON** (`F10` → `frame_rate = 60`, `frame_generation = 2x`, `display_mode = borderless`).
+4. Added [vodka/Update-Vodka.ps1](vodka/Update-Vodka.ps1) + `Update-Vodka.bat` (checks `git.gtahub.st/skuza/vodka` primary + `github.com/skuza-oss/vodka` fallback, verifies `SHA256SUMS.txt`) and a custom-icon Desktop shortcut targeting `vodka-launcher.exe --play` (direct play using saved settings without opening the WebView GUI).
+5. **Result:** **`28.7 fps` native median (`~57.4 fps` shown, up to `~71.8 fps`)**, **`5.1 ms` CPU prep**, **`6.18 GiB` median / `6.39 GiB` peak VRAM (`0` pressure samples)**, **`12.28 GiB` peak RAM**, and **`0` multi-second hitches**.
+
 ---
 
 ## Mistakes We Made & Lessons Learned
@@ -123,6 +132,8 @@ See [logs/benchmarks-and-excerpts.md](logs/benchmarks-and-excerpts.md) for sanit
 8. **Running `larp.exe nv-profile --mb 1024` Without Admin:** Fails with `NvAPI_DRS_SetSetting failed (-137)` unless run from an **Administrator** PowerShell.
 9. **LARP `stream_budget = 2800` Still Spilling 8 GB VRAM:** Left only `469 MiB` free (`7,550 / 8,192 MiB`), causing `0.5–1.7 s` frame-time hitches during streaming. Lowering `stream_budget = 2200` in `options.ini` (and optionally `F10 → Texture detail = 1 level down` live) gives safe VRAM headroom.
 10. **LARP Launching Windowed & Using `X`/`Z` for Driving:** By default LARP starts windowed and uses console trigger keys (`X` = Gas, `Z` = Brake) in vehicles. Adding `$env:LARP_DISPLAY_MODE = 'borderless'` and `$env:LARP_KEYBOARD_DRIVING = '1'` in `bin\launch.ps1` (plus `keyboard_driving = 1` in `controls.ini`) fixes both so LARP launches borderless fullscreen and drives with **`W`/`S`** just like Darner.
+11. **Extracting VODKA Loose Inside `_ All Launchers\`:** Extracting `vodka-win64.zip` directly into `_ All Launchers\` instead of `_ All Launchers\Vodka\` mixed VODKA's 13 subfolders (`cache`, `data`, `D3D12`, `dlss`, `streamline`, `mfg`, `shader-replace`, `scripts`, `logs`, `webview`, `licenses`, `linux`, `ultrawide`) at the root. Moving all 13 folders into `_ All Launchers\Vodka\` and updating `launcher-config.json` + `UserGpuPreferences` kept the `12.64 GB` cache and saves intact.
+12. **Leaving VODKA's Default `30 fps` Cap & Skipping `vodka-launcher.exe --play`:** VODKA starts with `frame_rate = title (30)` and `frame_generation = off` in `settings.ini` until changed in `F10`, and running `vodka.exe` directly bypasses `launcher-config.json`. Setting `frame_rate = 60` + `frame_generation = 2x` in `F10` and pointing the Desktop shortcut to `vodka-launcher.exe --play` launches directly into the game with all launcher settings applied.
 
 ---
 
@@ -133,13 +144,15 @@ See [docs/shader-and-cache-guide.md](docs/shader-and-cache-guide.md) for the ful
 | Launcher | Cache Path | Observed Size & File Count | Subfolder Breakdown | Notes |
 |---|---|---|---|---|
 | **Darner, Portheon, & KLBF** *(shared)* | `%LOCALAPPDATA%\darner\cache` | **`2.79 GB`** (`26,233` files) | `pipelines`: **10** files (`1,283.5 MB`) · `shaders`: `26,192` (`985.6 MB`) · `images`: `30` (`587.0 MB`) | `%LOCALAPPDATA%\victory` is a Windows NTFS junction to `darner` (not duplicated) |
-| **LARP** | `<LARP_DIR>\cache` | **`~3.64 GB`** (`92,034` files) | `pipelines`: **`73,231`** files (`2,759.8 MB`) · `shaders`: `18,796` (`850.2 MB`) · `images`: `5` (`116.6 MB`) | Self-contained on game SSD (`D:`); keeps RAM ~`6 GB` |
+| **LARP (`v1.1.6`)** | `<LARP_DIR>\cache` | **`~3.64 GB`** (`92,034` files) | `pipelines`: **`73,231`** files (`2,759.8 MB`) · `shaders`: `18,796` (`850.2 MB`) · `images`: `5` (`116.6 MB`) | Self-contained on game SSD (`D:`); keeps RAM ~`6 GB` |
+| **VODKA (`v0.8.1`)** | `<VODKA_DIR>\cache` | **`12.64 GB`** (`101,161` files) | `dstorage`: `2` files (`10,192.8 MB`) · `pipelines`: `74,958` (`1,908.2 MB`) · `shaders`: `26,196` (`725.0 MB`) · `images`: `5` (`116.6 MB`) | Self-contained on `D:`; persistent ZLIB DirectStorage cache cuts load/streaming stalls |
 | **NVIDIA DXCache** *(shared)* | `%LOCALAPPDATA%\NVIDIA\DXCache` | **`3.65 GB`** (`96` files) | Driver-compiled SASS blobs | Shared across all DX12 games & launchers |
 
 ---
 
 ## What We're Planning Next
 
-- [x] Finish **LARP `v1.1.6`** initial pipeline compilation and run 3 tuning passes (`stream_budget=2800`, `2200`, and `--card-budget 6144` + `texture_detail=1 level down`) → confirmed **Darner** is smoother on 8 GB VRAM.
-- [ ] Track **Darner's `issue #693` Roadmap** (porting LARP's `<12 GB` memory model + `rebar` + 85 hand-written replacement shaders into Darner's 8 GB-friendly VRAM manager) using [darner/Update-Darner.bat](darner/Update-Darner.bat).
-- [ ] Clean up `<LARP_DIR>\cache` (`~3.64 GB`) if sticking with Darner as the sole daily driver.
+- [x] Finish **LARP `v1.1.6`** initial pipeline compilation and run 4 tuning passes → confirmed **Darner** beat LARP `v1.1.6` on 8 GB VRAM.
+- [x] Benchmark **VODKA `v0.8.1`** (`skuza-oss/vodka`) → confirmed **VODKA `v0.8.1`** beats both Darner and LARP `v1.1.6` on 8 GB VRAM (`28.7` native / `~57.4` FG FPS, Hardware RT ON, `0` VRAM pressure).
+- [ ] Track future **VODKA** releases via [vodka/Update-Vodka.bat](vodka/Update-Vodka.bat) and **Darner** updates via [darner/Update-Darner.bat](darner/Update-Darner.bat).
+- [ ] Clean up unused `<LARP_DIR>\cache` (`~3.64 GB`) once sticking with **VODKA `v0.8.1`** as the daily driver.

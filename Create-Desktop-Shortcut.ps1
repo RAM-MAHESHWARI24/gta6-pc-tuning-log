@@ -11,7 +11,8 @@ param(
     [Parameter(Mandatory)][string]$LogoPng,
     [Parameter(Mandatory)][string]$TargetBat,
     [string]$ShortcutName = 'Grand Theft Auto VI',
-    [string]$IconOut = ''
+    [string]$IconOut = '',
+    [string]$Arguments = ''
 )
 $ErrorActionPreference = 'Stop'
 
@@ -72,6 +73,7 @@ $lnkPath = Join-Path $desktop "$ShortcutName.lnk"
 $ws = New-Object -ComObject WScript.Shell
 $sc = $ws.CreateShortcut($lnkPath)
 $sc.TargetPath = (Resolve-Path $TargetBat).Path
+if ($Arguments) { $sc.Arguments = $Arguments }
 $sc.WorkingDirectory = $workDir
 $sc.IconLocation = "$IconOut,0"
 $sc.Description = "Launch $ShortcutName"

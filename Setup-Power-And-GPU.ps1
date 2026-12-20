@@ -33,6 +33,7 @@ $relPaths = @(
     '_ All Launchers\Portheon Leonida Edition\engine\portheon.exe',
     '_ All Launchers\Darner\target\release\darner.exe',
     '_ All Launchers\Larp\bin\larp.exe',
+    '_ All Launchers\Vodka\vodka.exe',
     '_ All Launchers\KLBF\target\diag\victory.exe',
     '_ All Launchers\KLBF\target\diag\victory_sm.exe'
 )
