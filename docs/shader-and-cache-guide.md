@@ -15,38 +15,33 @@ Because GTA VI contains **~75,000–93,000+ pipelines**, *how* and *where* each 
 | Launcher | Compilation Method | Cache Location | Exact Subfolder Breakdown (Measured) | Total Cache Size & File Count | RAM During Compile / Play | Shared With Others? |
 |---|---|---|---|---|---|---|
 | **Portheon Leonida Edition** *(Victory-based)* | Manual **Full Preload** button in GUI (`93,553` pipelines) before play; otherwise compiles mid-frame (causes heavy stutter / OOM if pagefile is small) | `%LOCALAPPDATA%\victory\cache\` *(NTFS Junction → `darner\cache` once Darner is installed)* | Shares `shaders/`, `pipelines/`, `images/` with Darner | **`2.79 GB`** (`26,233` files) | High (`21–38 GB` commit if unpreloaded; `~21 GB` after preload) | **Yes** — junctioned to `darner` |
-| **Darner (`v2026.12.04.01`)** | Automatic **dedicated preloader** (`darner-preload-*.log`, `78,694` pipelines) before entering the world | `%LOCALAPPDATA%\darner\cache\` | • `pipelines\`: **10 packed library files** (`1,283.5 MB`)<br>• `shaders\`: `26,192` files (`985.6 MB`)<br>• `images\`: `30` files (`587.0 MB`)<br>• `cpu-mirrors\`: `0` files (`0 MB`) | **`2.79 GB`** (`26,233` files) | `18.3–24.7 GB` peak working set during play | **Yes** — `%LOCALAPPDATA%\victory` points here |
+| **Darner (`v2026.12.04.01`)** *(legacy, removed)* | Automatic **dedicated preloader** (`darner-preload-*.log`, `78,694` pipelines) before entering the world | `%LOCALAPPDATA%\darner\cache\` | • `pipelines\`: **10 packed library files** (`1,283.5 MB`)<br>• `shaders\`: `26,192` files (`985.6 MB`)<br>• `images\`: `30` files (`587.0 MB`) | **`2.84 GiB`** (`26,314` files) | `18.3–24.7 GB` peak working set | **Yes** — `%LOCALAPPDATA%\victory` pointed here |
+| **Darner (`v2026.12.18.02`)** *(new `cache-next`)* | First-start **in-game compilation** (`74,983` compiles, `~26.6 min` at menu), then `darner preload` on subsequent starts | `%LOCALAPPDATA%\darner\cache-next\` | • `pipelines\`: **`74,536` individual files** (`2,464.2 MB`)<br>• `shaders\`: `19,186` files (`740.8 MB`)<br>• `dstorage\`: `2` files (`213.7 MB`)<br>• `images\`: `5` files (`116.6 MB`) | **`3.45 GiB`** (`93,729` files) | **`11.40 GiB` RAM** (`16.99 GiB` private) | **No** — separate from legacy `cache\` |
 | **KLBF** *(Victory-based)* | One-time **shader prep pass** before gameplay (tracked by `prepared-1080p.txt` in our helper script) | `%LOCALAPPDATA%\victory\cache\` | Same Victory layout (`shaders/`, `pipelines/`, `images/`) | Shares the `2.79 GB` Victory/Darner cache | Similar to Portheon | **Yes** — uses `%LOCALAPPDATA%\victory` |
 | **LARP (`v1.1.6`)** | **Asynchronous background compilation** on first launch while the game sits at the start screen (~385–500 pipelines/min on 8C/16T) | `<LARP_DIR>\cache\` *(portable, stays on your game drive!)* | • `pipelines\`: **`73,231` individual files** (`2,759.8 MB`)<br>• `shaders\`: `18,796` files (`850.2 MB`)<br>• `images\`: `5` files (`116.6 MB`)<br>• `dstorage\`: `2` files (`0 MB`) | **`~3.64 GB`** (`92,034` files) | **Very low:** `5.6–6.3 GB` RAM and `~3.1 GB` VRAM during compile | **No** — 100% isolated inside `Larp\` |
 | **VODKA (`v0.8.1`)** | Offline **`prepare-shaders` (`Full`)** (`25,758/25,985` in ~20 min) + first-launch render-phase PSO build (`83,489` in ~22 min) | `<VODKA_DIR>\cache\` *(portable with `vodka-portable.txt`)* | • `dstorage\`: `2` files (`10,192.8 MB`)<br>• `pipelines\`: `74,958` files (`1,908.2 MB`)<br>• `shaders\`: `26,196` files (`725.0 MB`)<br>• `images\`: `5` files (`116.6 MB`) | **`12.64 GB`** (`101,161` files) | `~8.0–12.3 GiB` RAM during play (`~6.2–6.4 GiB` VRAM) | **No** — 100% isolated inside `Vodka\` |
 | **NVIDIA Driver (`DXCache`)** | Automatic driver-level DXIL → SASS compilation whenever any launcher calls `CreatePipelineState` | `%LOCALAPPDATA%\NVIDIA\DXCache\` | `96` binary driver cache blobs | **`3.65 GB`** (`96` files) | Managed by NVIDIA driver | **Yes** — shared across all DX12 games & launchers |
 
-> **Total combined disk footprint** when keeping Portheon/Darner + LARP + VODKA + NVIDIA DXCache installed simultaneously: **~22.7 GB** (`~6.44 GB` on `C:` + `~16.28 GB` on `D:`).
+> **Total combined disk footprint** across active caches (`Darner v2026.12.18.02` + `LARP v1.1.6` + `VODKA v0.8.1` + `NVIDIA DXCache` `6.16 GiB`): **~26.7 GiB** (`~9.6 GiB` on `C:` + `~17.1 GiB` on `D:`), after deleting legacy `darner\cache\` (`2.84 GiB`).
 
 ---
 
-## Architectural Differences: Why Darner Uses 10 Pipeline Files vs. LARP's 73,231
+## Architectural Differences: Packed (`v2026.12.04.01`) vs. One-File-Per-Pipeline (`cache-next`, LARP, VODKA)
 
-### 1. Darner / Portheon / KLBF (Packed Pipeline Libraries)
-- Darner packs compiled D3D12 pipelines into **10 large library files** (`1,283.5 MB` total in `cache\pipelines\`).
-- **Pros:**
-  - Very friendly to the Windows filesystem (only `26,233` total files across the whole cache).
-  - Fast sequential reads on startup (`~4–5 minutes` to warm/preload on NVMe).
-  - Deleting or backing up the cache is instant.
-- **Cons:**
-  - Keeps large pipeline & resource heaps mapped in memory, leading to **`18–25 GB` RAM / `33–50+ GB` Windows commit usage** (which is why expanding the Windows pagefile to `57+ GB` commit limit is mandatory on 32 GB systems).
-  - Stored on `C:` (`%LOCALAPPDATA%`) by default, consuming OS drive space.
+### 1. Legacy Darner (`v2026.12.04.01`) / Portheon / KLBF (Packed Pipeline Libraries)
+- Legacy Darner packed compiled D3D12 pipelines into **10 large library files** (`1,283.5 MB` total in `cache\pipelines\`).
+- **Pros:** Fast sequential reads (`~4–5 minutes` preload) and fewer filesystem entries (`~26k` files).
+- **Cons:** Kept monolithic pipeline & resource heaps mapped in memory (`18–25 GB` RAM / `33–50+ GB` Windows commit).
 
-### 2. LARP & VODKA (One-File-Per-Pipeline Disk Cache + Persistent DirectStorage)
-- Both LARP and VODKA store each compiled pipeline as its **own individual file on disk** (`73,231` files in LARP; `74,958` files / `1,908.2 MB` in VODKA `v0.8.1`), plus translated shaders (`~26,196` files / `725.0 MB` in VODKA).
-- **VODKA `v0.8.1` additions:** Adds an offline **`prepare-shaders` (`Full`)** pass (`25,758/25,985` shaders in `~19.9 min`), a persistent ZLIB **`dstorage\`** decode store (`10,192.8 MB` across `2` files on `D:` so streamed assets decompress once), a **driver `DXCache` working-set trimmer** (`drivercache`), and verified per-profile shader keys (`v0.8.1` keeps 100% of `v0.8.0` translations warm).
+### 2. Darner `v2026.12.18.02` (`cache-next`), LARP, & VODKA (One-File-Per-Pipeline Disk Cache)
+- **Darner `v2026.12.18.02` (`cache-next`)**, **LARP `v1.1.6`**, and **VODKA `v0.8.1`** all store each compiled pipeline as its **own individual file on disk** (`74,536` files in Darner `cache-next`; `73,231` in LARP; `74,958` in VODKA `v0.8.1`), plus translated shaders (`~19k–26k` files).
+- **VODKA `v0.8.1` additions:** Adds an offline **`prepare-shaders` (`Full`)** pass (`25,758/25,985` shaders in `~19.9 min`), a large persistent ZLIB **`dstorage\`** decode store (`10,192.8 MB` across `2` files on `D:` so streamed assets decompress once), a **driver `DXCache` working-set trimmer** (`drivercache`), and verified per-profile shader keys (`v0.8.1` keeps 100% of `v0.8.0` translations warm).
 - **Pros:**
-  - **Much lower RAM usage than Darner/Victory** (`~5.6–6.3 GB` on LARP, `~8–12.3 GiB` on VODKA vs. `20–25 GB` on Darner) because pipelines don't sit in huge monolithic in-memory heaps.
-  - **Portable & OS-drive friendly:** everything stays inside `<LARP_DIR>\cache\` or `<VODKA_DIR>\cache\` on `D:`, keeping `C:` clean.
-  - Never collides with Darner or Portheon configs/caches.
+  - **Dramatically lower RAM usage than legacy Darner/Victory** (`~5.6–6.3 GB` on LARP, `11.40 GiB` on Darner `v2026.12.18.02`, `12.28 GiB` on VODKA vs. `20–25 GB` on legacy Darner) because pipelines don't sit in huge monolithic in-memory heaps.
+  - **Isolated caches:** Darner `cache-next` stays separate from legacy `cache\`, and LARP/VODKA stay completely self-contained inside their folders on `D:`.
 - **Cons:**
   - **~92,000–101,000+ small files** on disk (`~12.64 GB` total on VODKA including the `10.0 GB` DirectStorage store): antivirus real-time scanning (Windows Defender) can slow down compilation and deletion unless excluded or on a fast NVMe SSD.
-  - First-time full build takes **~42 minutes** on VODKA (`~20 min` offline `prepare-shaders` + `~22 min` first-launch render-phase PSOs) or **~60–80 minutes** on LARP. Once built, subsequent launches reuse the disk cache immediately.
+  - First-time full build takes **~26.6 min** on Darner `v2026.12.18.02` (`74,983` pipelines), **~42 min** on VODKA (`~20 min` offline `prepare-shaders` + `~22 min` first-launch render-phase PSOs), or **~60–80 min** on LARP. Once built, subsequent launches reuse the disk cache immediately.
 
 ---
 
@@ -79,6 +74,6 @@ What this means in practice:
 ## Safe Cleanup Guide (After You Pick Your Daily Driver)
 
 Once you've benchmarked and chosen a single launcher to keep:
-- **If keeping VODKA (removing LARP / Darner):** Delete `<LARP_DIR>\cache\` (`~3.64 GB` on `D:`) and/or `%LOCALAPPDATA%\darner\cache\` (`2.79 GB` on `C:`, keeping `data\` if you need backup saves). Note that deleting `<VODKA_DIR>\cache\dstorage\` reclaims `~10 GB` on `D:` at the cost of re-decoding streamed assets during play.
-- **If keeping Darner (removing LARP / VODKA):** Delete `<LARP_DIR>\cache\` (`~3.64 GB`) and `<VODKA_DIR>\cache\` (`12.64 GB`) on `D:`.
+- **If keeping VODKA (removing LARP / Darner):** Delete `<LARP_DIR>\cache\` (`4.45 GiB` on `D:`) and/or `%LOCALAPPDATA%\darner\cache-next\` (`3.45 GiB` on `C:`, keeping `data\` if you need backup saves). Note that deleting `<VODKA_DIR>\cache\dstorage\` reclaims `~10 GB` on `D:` at the cost of re-decoding streamed assets during play.
+- **If keeping Darner (removing LARP / VODKA):** Delete `<LARP_DIR>\cache\` (`4.45 GiB`) and `<VODKA_DIR>\cache\` (`12.64 GiB`) on `D:`.
 - **Leave `%LOCALAPPDATA%\NVIDIA\DXCache\` alone:** Windows and the NVIDIA driver manage its size automatically, and deleting it will force all your DX12 games to recompile shaders on next launch.

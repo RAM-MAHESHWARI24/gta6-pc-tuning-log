@@ -165,3 +165,42 @@ INFO larp_gpu::cardmem: ... ram_mb=8102 committed_mb=20659 pc_ram_free_mb=10947 
 ```
 
 - **Conclusion:** **VODKA `v0.8.1`** runs **Hardware Ray Tracing ON** + **`1920×1200` DLSS Quality** + working **Streamline `2×` DLSS FG (`MFGUnlocker v1.7.3`)** inside 8 GB VRAM with **`0` pressure events**, **`0` multi-second hitches**, and **`5.1 ms` CPU prep**—making it the strongest daily driver on this 8 GB RTX 3070 laptop.
+
+---
+
+## 7. Darner `v2026.12.18.02` (`commit f37cfa589aff`, `cache-next`) vs. Old Darner & VODKA `v0.8.1`
+
+Settings: Series S, `1920×1080`, DLSS Performance (`960×544 → 1920×1080`, default **Preset M**), **RT OFF** (`DARNER_MENU_RT=off` on ≤ 8 GB), Streamline `v2.14.16` `2×` DLSS FG (`MFGUnlocker v1.7.3`) + Reflex (`on`), `DARNER_TEXTURE_ROOM_PERCENT=70`, `GPU_UPLOAD` ON.
+
+- **First-Launch Pipeline Build (`cache-next`):** `74,983` compiles (`0` put off, `51.7 GiB` min commit free) in `26.6 min` (`1,594,869 ms`, `83,012` queued).
+- **In-World Gameplay (`86` five-second samples ≥ 500 draws ≈ `7.2 min`):**
+  - **Native FPS:** `18.6` median (`18.57` avg, `14.8` 5% low, `13.9` min, `21.8` 95th%ile, `28.0` max) → **`~37.2 fps` shown** (`35.91` in `RTXMFG` status at exit).
+  - **CPU Prep & Draws:** **`3.7 ms` median** (`0.0 ms` copy-back), `2,498` median / `6,059` max draws/frame, **`0` dropped draws**.
+  - **Memory:** **`5,362 MB` median / `5,440 MB` peak VRAM** (`5,889 MB` budget + `1,163 MB` shared PC memory); **`11.40 GiB` (`11,677 MB`) peak RAM** / **`16.99 GiB` (`17,393 MB`) peak private**.
+  - **GPU / Reflex Bottleneck Identified:** `card about 97–100% busy` with **Preset `M`**, `1,163 MB` shared-memory spill, and **`Reflex` sleeping `36.8–39.3 ms` per tick** (`47.8 ms` max) alongside `MFGUnlocker`. Worst frame after initial load was `265.9 ms` (`2.4 ms` median frame-to-frame delta).
+
+### 3-Way Comparison (8 GB RTX 3070 Laptop)
+
+| Metric | **Darner `v2026.12.04.01`** *(Run 1)* | **Darner `v2026.12.18.02`** *(`f37cfa589aff`)* | **VODKA `v0.8.1`** *(`60 cap + 2× FG`)* |
+|---|---|---|---|
+| **Resolution / Upscaler** | `1440` target, DLSS Balanced (`626p`) | `1080p`, DLSS Perf (`544p`, **Preset M**) | **`1920×1200`**, DLSS Quality (**`800p`**, **Preset K**) |
+| **Ray Tracing** | OFF | OFF | **ON** (Hardware DXR Tier 1.2) |
+| **Native FPS (Med / Max)** | `22.3` / `27.2` | `18.6` / `28.0` | **`28.7`** / **`35.9`** |
+| **Shown FPS (`2×` DLSS FG)** | `~44.6` | `~37.2` | **`~57.4`** (up to `~71.8`) |
+| **CPU Prep Median** | `15.7–24.8 ms` | **`3.7 ms`** | `5.1 ms` |
+| **Peak RAM / Private** | `21.3 GB` RAM | **`11.40 GiB` RAM** (`16.99 GiB` private) | `12.28 GiB` RAM (`20.68 GiB` commit) |
+| **VRAM Used** | `5.67 GiB` | `5.31 GiB` peak (`+1.14 GiB` shared) | `6.39 GiB` peak (`0` pressure events) |
+
+### Sanitized `darner-play` Excerpts (`v2026.12.18.02`)
+
+```text
+darner         build v2026.12.18.02 (release line not named by the build), commit f37cfa589aff
+INFO darner_gpu::host: card memory the CPU maps supported=true way="GPU_UPLOAD"
+INFO darner_gpu::rt_mode: ray tracing: off by default on AMD RX 6000 cards ... and cards of 8 GB or less
+INFO darner_gpu::dlss: DLSS: feature made render=960x544 output=1920x1080 perf_quality=0 preset="M" flags=0x4b
+INFO darner_gpu::pipeline::make: pipelines: the title's render phases are built ... queued_at_its_start=83012 ms=1594869
+INFO darner_gpu::host: 17.7 fps, 56.5 ms/frame (3.8 ms preparing: copies 0.1 ms 0.3 MB; 0.0 ms on the GPU; 0.0 ms copying back 0.0 MB), 5146 draws/frame; dropped per frame: 0 without a host pipeline (0 being made), 3 indirect executions; the card about 99% busy
+INFO darner_gpu::host:   card memory, the system's count: the card's own in use 5424 MB of a budget of 5889 MB, the PC's shared with the card in use 1163 MB of 15202 MB
+INFO darner_gpu::reflex:   Reflex: 91 sleeps before a game tick since the last line, 39.3 ms on average, the longest 47.8 ms
+INFO darner_gpu::heartbeat: heartbeat: last 60 s: 18.9 fps average, 1% low 13.4 fps, 810 frames over 50 ms (longest 86 ms); card memory 5416 of 5377 MB; private 16947 MB
+```
