@@ -31,6 +31,7 @@
   - [portheon/](portheon/) — Portheon Leonida Edition notes & sanitized 8 GB `settings.example.json`
   - [klbf/](klbf/) — KLBF 1080p DLSS + FSR 3.1 8 GB VRAM helper scripts
 - **Docs & Logs:**
+  - [docs/disk-space-and-file-inventory.md](docs/disk-space-and-file-inventory.md) — Complete file inventory, creator attribution, exact disk sizes, and cleanup playbooks
   - [docs/shader-and-cache-guide.md](docs/shader-and-cache-guide.md) — Deep dive into how each launcher compiles shaders/PSOs, exact folder structures, sizes, and safe cleanup
   - [docs/controls-guide.md](docs/controls-guide.md) — Full Xbox-to-Keyboard/Mouse mapping tables (Darner & LARP)
   - [logs/benchmarks-and-excerpts.md](logs/benchmarks-and-excerpts.md) — Sanitized diagnostic & benchmark log excerpts across all runs
